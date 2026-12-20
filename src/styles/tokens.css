@@ -1,0 +1,43 @@
+:root {
+  /* Core WonderSprout Brand Palette (Section 11) */
+  --wonder-plum: #64105d;
+  --wonder-plum-dark: #4b0a46;
+  --wonder-plum-soft: #f7ecf6;
+
+  --wonder-forest: #176a38;
+  --wonder-forest-dark: #104e28;
+  --wonder-sage: #ebf3ec;
+
+  --wonder-leaf: #43a82b;
+  --wonder-leaf-soft: #e9f6e5;
+
+  --wonder-sunshine: #f4b92e;
+  --wonder-sunshine-soft: #fdf4db;
+
+  --wonder-cream: #fff9ec;
+  --wonder-oat: #f8f0df;
+  --wonder-surface: #ffffff;
+
+  --wonder-ink: #29232b;
+  --wonder-muted: #5d555e;
+  --wonder-border: rgba(41, 35, 43, 0.12);
+
+  /* Editorial Pastel Accents inspired by WonderSprout Studio Renders */
+  --wonder-sky-soft: #ebf3f7;
+  --wonder-sky-ink: #1e526b;
+  --wonder-rose-soft: #faeff2;
+  --wonder-rose-ink: #7d2645;
+
+  /* Radii & Shadows */
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+
+  --shadow-soft: 0 8px 24px -10px rgba(41, 35, 43, 0.08);
+  --shadow-card: 0 4px 16px -6px rgba(41, 35, 43, 0.06);
+  --shadow-focus: 0 0 0 3px #fff9ec, 0 0 0 6px #64105d;
+
+  /* Layout */
+  --container-max: 76rem;
+}

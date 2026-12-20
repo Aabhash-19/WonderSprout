@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 88" fill="none" role="img" aria-label="WonderSprout — Learning Studio for Toddlers">
+  <!-- Emblem -->
+  <path d="M10 68C28 59 56 60 78 69C64 73 32 74 10 68Z" fill="#176A38"/>
+  <path d="M14 66C30 58 54 59 72 66" stroke="#43A82B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M27 65C26 52 28 40 35 30C39 24 46 21 53 20" stroke="#43A82B" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M30 49C25 43 22 36 22 29" stroke="#43A82B" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M34 38C41 34 48 33 55 36" stroke="#43A82B" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M22 29C15 26 12 19 16 14C22 15 25 22 22 29Z" fill="#43A82B"/>
+  <path d="M31 25C27 18 29 11 35 9C39 14 38 21 31 25Z" fill="#F4B92E"/>
+  <path d="M43 18C43 11 49 7 55 9C56 15 50 19 43 18Z" fill="#E86A33"/>
+  <path d="M55 21C61 15 69 17 70 23C65 27 58 26 55 21Z" fill="#64105D"/>
+  <path d="M56 36C62 32 69 35 69 41C63 44 57 41 56 36Z" fill="#43A82B"/>
+  <path d="M16 40C10 38 8 32 11 28C16 29 19 34 16 40Z" fill="#8BC53F"/>
+  <circle cx="43" cy="49" r="5" fill="#176A38"/>
+  <path d="M35 63C35 56.5 39 54 44 54C49 54 52 57.5 52 63" fill="#43A82B"/>
+  <path d="M47 56L54 49" stroke="#43A82B" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Wordmark -->
+  <text x="90" y="45" font-family="'Plus Jakarta Sans', 'Nunito', ui-sans-serif, system-ui, sans-serif" font-size="32" font-weight="800" letter-spacing="-0.6">
+    <tspan fill="#64105D">Wonder</tspan><tspan fill="#43A82B">Sprout</tspan>
+  </text>
+  <text x="92" y="67" font-family="'Plus Jakarta Sans', 'Nunito', ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="0.2" fill="#29232B">
+    Learning Studio for Toddlers
+  </text>
+</svg>
