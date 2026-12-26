@@ -259,7 +259,7 @@ describe("Privacy, analytics & CMS mappers", () => {
       const onTokenChange = vi.fn();
       const firstMount = render(
         createElement(TurnstileField, {
-          siteKey: "0x4AAAAAAG5OHns2E49-8ueZ",
+          siteKey: "test-turnstile-site-key",
           onTokenChange,
           resetSignal: 0,
         })
@@ -272,7 +272,7 @@ describe("Privacy, analytics & CMS mappers", () => {
 
       render(
         createElement(TurnstileField, {
-          siteKey: "0x4AAAAAAG5OHns2E49-8ueZ",
+          siteKey: "test-turnstile-site-key",
           onTokenChange,
           resetSignal: 0,
         })
