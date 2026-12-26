@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { sanitiseAnalyticsProps } from "@/lib/analytics/track";
+import { describe, expect, it, vi } from "vitest";
+import { sanitiseAnalyticsProps, trackEvent } from "@/lib/analytics/track";
 import {
   filterActiveEvents,
   filterVerifiedTestimonials,
@@ -101,6 +101,34 @@ describe("Privacy, analytics & CMS mappers", () => {
     expect(safe).not.toHaveProperty("parentName");
     expect(safe).not.toHaveProperty("phone");
     expect(safe).not.toHaveProperty("email");
+  });
+
+  it("forwards sanitised events to window.gtag without throwing", () => {
+    const gtagMock = vi.fn();
+    window.gtag = gtagMock;
+    try {
+      trackEvent("enquiry_submit_success", {
+        programme: "Toddlers",
+        ageBand: "18 months - 2 years",
+        parentName: "Should Strip",
+        phone: "+919876543210",
+      });
+
+      expect(gtagMock).toHaveBeenCalledTimes(1);
+      expect(gtagMock).toHaveBeenCalledWith("event", "enquiry_submit_success", {
+        programme: "Toddlers",
+        ageBand: "18 months - 2 years",
+      });
+
+      window.gtag = () => {
+        throw new Error("Simulated analytics error");
+      };
+      expect(() =>
+        trackEvent("directions_click", { ctaLocation: "footer" })
+      ).not.toThrow();
+    } finally {
+      delete window.gtag;
+    }
   });
 
   it("scrubs sensitive fields from Sentry payloads", () => {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
+import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getSiteSettings } from "@/lib/content/repository";
@@ -83,6 +84,8 @@ export default async function RootLayout({
 }>) {
   const settings = await getSiteSettings();
   const analyticsDomain = process.env.ANALYTICS_DOMAIN;
+  const gaMeasurementId =
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-FY27SPDTGW";
 
   return (
     <html
@@ -101,6 +104,8 @@ export default async function RootLayout({
         </main>
 
         <SiteFooter settings={settings} />
+
+        <GoogleAnalytics measurementId={gaMeasurementId} />
 
         {analyticsDomain && (
           <Script

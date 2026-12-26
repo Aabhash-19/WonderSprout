@@ -264,4 +264,97 @@ test.describe("WonderSprout complete site verification", () => {
       ).toEqual([]);
     }
   });
+
+  test("Google Analytics 4 (G-FY27SPDTGW) loads asynchronously once without GTM or duplicate tags across routes", async ({
+    page,
+  }) => {
+    const gaCollectHits: string[] = [];
+    page.on("request", (req) => {
+      const url = req.url();
+      if (url.includes("google-analytics.com/g/collect")) {
+        gaCollectHits.push(url);
+      }
+    });
+
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const initialCheck = await page.evaluate(() => {
+      const gaScripts = Array.from(
+        document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]')
+      );
+      const gtmScripts = Array.from(
+        document.querySelectorAll('script[src*="googletagmanager.com/gtm.js"]')
+      );
+      const dl = (window.dataLayer || []).map((entry) => Array.from(entry as ArrayLike<unknown>));
+      const configCalls = dl.filter(
+        (args) => args[0] === "config" && args[1] === "G-FY27SPDTGW"
+      );
+      const consentCalls = dl.filter((args) => args[0] === "consent");
+
+      return {
+        gaScriptCount: gaScripts.length,
+        gaSrc: gaScripts[0]?.getAttribute("src") || "",
+        isAsyncOrDefer:
+          Boolean((gaScripts[0] as HTMLScriptElement | undefined)?.async) ||
+          Boolean((gaScripts[0] as HTMLScriptElement | undefined)?.defer),
+        gtmScriptCount: gtmScripts.length,
+        configCount: configCalls.length,
+        consentCalls,
+      };
+    });
+
+    expect(initialCheck.gaScriptCount).toBe(1);
+    expect(initialCheck.gaSrc).toBe(
+      "https://www.googletagmanager.com/gtag/js?id=G-FY27SPDTGW"
+    );
+    expect(initialCheck.isAsyncOrDefer).toBe(true);
+    expect(initialCheck.gtmScriptCount).toBe(0);
+    expect(initialCheck.configCount).toBe(1);
+    expect(initialCheck.consentCalls[0]?.[2]).toMatchObject({
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+    });
+
+    const initialCollectCount = gaCollectHits.length;
+
+    // Navigate across client-side routes using Next.js <Link> (works on both desktop & mobile viewports)
+    await page.getByRole("link", { name: /explore programmes/i }).first().click();
+    await expect(page).toHaveURL(/\/programmes$/);
+    await page.waitForTimeout(400);
+
+    await page.locator("footer").getByRole("link", { name: /about wondersprout/i }).first().click();
+    await expect(page).toHaveURL(/\/about$/);
+    await page.waitForTimeout(400);
+
+    const afterNavCheck = await page.evaluate(() => {
+      const gaScripts = document.querySelectorAll(
+        'script[src*="googletagmanager.com/gtag/js"]'
+      );
+      const dl = (window.dataLayer || []).map((entry) => Array.from(entry as ArrayLike<unknown>));
+      const configCalls = dl.filter(
+        (args) => args[0] === "config" && args[1] === "G-FY27SPDTGW"
+      );
+      return {
+        gaScriptCount: gaScripts.length,
+        configCount: configCalls.length,
+      };
+    });
+
+    expect(afterNavCheck.gaScriptCount).toBe(1);
+    expect(afterNavCheck.configCount).toBe(1);
+
+    // If online, verify GA4 hits use G-FY27SPDTGW with zero duplicate page_view calls
+    if (initialCollectCount > 0) {
+      expect(gaCollectHits.every((u) => u.includes("tid=G-FY27SPDTGW"))).toBe(true);
+      const initialPageViews = gaCollectHits
+        .slice(0, initialCollectCount)
+        .filter((u) => u.includes("en=page_view"));
+      expect(initialPageViews.length).toBeLessThanOrEqual(1);
+
+      const navHits = gaCollectHits.slice(initialCollectCount);
+      const pageViewHits = navHits.filter((u) => u.includes("en=page_view"));
+      expect(pageViewHits.length).toBeLessThanOrEqual(2);
+    }
+  });
 });

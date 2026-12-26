@@ -37,6 +37,8 @@ export function sanitiseAnalyticsProps(
 
 declare global {
   interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
     plausible?: (
       eventName: string,
       options?: { props?: Record<string, string | number | boolean> }
@@ -50,6 +52,14 @@ export function trackEvent(
 ): void {
   if (typeof window === "undefined") return;
   const safeProps = sanitiseAnalyticsProps(props);
+
+  if (typeof window.gtag === "function") {
+    try {
+      window.gtag("event", eventName, safeProps);
+    } catch {
+      // Never throw from analytics
+    }
+  }
 
   if (typeof window.plausible === "function") {
     try {
