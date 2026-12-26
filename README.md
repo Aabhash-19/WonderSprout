@@ -1,6 +1,6 @@
 # WonderSprout — Learning Studio for Toddlers
 
-A production-ready, accessible, content-managed admissions and parent information website for **WonderSprout — Learning Studio for Toddlers** (Jamnagar, Gujarat, India; ages 18 months to 6 years), built from `WonderSprout_Antigravity_Master_Build_Specification.pdf`, supplied WonderSprout flyers, and the studio architectural 3D interior design package.
+A production-ready, accessible, content-managed admissions and parent information website for **WonderSprout — Learning Studio for Toddlers** (Jamnagar, Gujarat, India; ages 18 months to 6 years), built from, supplied WonderSprout flyers, and the studio architectural 3D interior design package.
 
 - **Live Website:** [https://wondersprout-37iq.netlify.app](https://wondersprout-37iq.netlify.app)
 - **GitHub Repository:** [https://github.com/Aabhash-19/WonderSprout](https://github.com/Aabhash-19/WonderSprout)
