@@ -169,6 +169,37 @@ describe("POST /api/enquiries integration", () => {
     expect(duplicate.headers.get("Retry-After")).toBeTruthy();
   });
 
+  it("does not lock out subsequent valid retry with 429 when Turnstile fails first", async () => {
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: false, "error-codes": ["timeout-or-duplicate"] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      }) as unknown as typeof fetch;
+
+    const failedAttempt = await POST(makeRequest(validPayload));
+    expect(failedAttempt.status).toBe(400);
+    expect(mockInsert).not.toHaveBeenCalled();
+
+    const validRetry = await POST(makeRequest(validPayload));
+    expect(validRetry.status).toBe(201);
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports comma-separated ENQUIRY_NOTIFY_EMAIL recipients", async () => {
+    process.env.ENQUIRY_NOTIFY_EMAIL = "lead1@example.com, lead2@example.com";
+    const res = await POST(makeRequest(validPayload));
+    expect(res.status).toBe(201);
+    expect(mockSendEmail.mock.calls[0][0].to).toEqual([
+      "lead1@example.com",
+      "lead2@example.com",
+    ]);
+  });
+
   it("returns sanitized 502 without leaking DB internals on insert error", async () => {
     mockInsert.mockResolvedValue({
       error: { code: "42501", message: "permission denied for internal schema" },

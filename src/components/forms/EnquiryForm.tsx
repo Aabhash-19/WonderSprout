@@ -57,6 +57,7 @@ export function EnquiryForm({
   const pathname = usePathname();
   const baseId = useId();
   const hasTrackedStart = useRef(false);
+  const errorBannerRef = useRef<HTMLDivElement | null>(null);
 
   const [parentName, setParentName] = useState("");
   const [phone, setPhone] = useState("");
@@ -126,6 +127,15 @@ export function EnquiryForm({
       website,
     };
 
+    const scrollToAlert = () => {
+      requestAnimationFrame(() => {
+        errorBannerRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      });
+    };
+
     const parsed = enquiryPayloadSchema.safeParse(payload);
     if (!parsed.success) {
       const nextErrors: FieldErrors = {};
@@ -135,9 +145,15 @@ export function EnquiryForm({
           nextErrors[key] = issue.message;
         }
       }
+      const onlyTurnstileFailed = parsed.error.issues.every(
+        (issue) => issue.path[0] === "turnstileToken"
+      );
       setFieldErrors(nextErrors);
       setSubmitError("Please review the highlighted fields before submitting.");
-      trackEvent("enquiry_submit_error", { reason: "client-validation" });
+      scrollToAlert();
+      trackEvent("enquiry_submit_error", {
+        reason: onlyTurnstileFailed ? "turnstile-missing" : "client-validation",
+      });
       return;
     }
 
@@ -168,6 +184,7 @@ export function EnquiryForm({
           body.error ||
             "We could not submit your enquiry right now. Please try again."
         );
+        scrollToAlert();
         setResetSignal((n) => n + 1);
         trackEvent("enquiry_submit_error", {
           reason: `http-${response.status}`,
@@ -186,6 +203,7 @@ export function EnquiryForm({
       setSubmitError(
         "A network error interrupted your submission. Your entered details are still here — please try again."
       );
+      scrollToAlert();
       trackEvent("enquiry_submit_error", { reason: "network-error" });
     } finally {
       setSubmitting(false);
@@ -262,8 +280,9 @@ export function EnquiryForm({
 
       {submitError && (
         <div
+          ref={errorBannerRef}
           role="alert"
-          className="mb-6 rounded-2xl border border-[#9B1C31]/30 bg-[#FDF2F4] px-4 py-3 text-sm font-medium text-[#8C1629]"
+          className="mb-6 scroll-mt-24 rounded-2xl border border-[#9B1C31]/30 bg-[#FDF2F4] px-4 py-3 text-sm font-medium text-[#8C1629]"
         >
           {submitError}
         </div>

@@ -125,6 +125,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const turnstileResult = await verifyTurnstileToken(
+      parsed.data.turnstileToken,
+      clientIp
+    );
+
+    if (!turnstileResult.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            turnstileResult.reason ||
+            "Security verification failed. Please retry.",
+          fieldErrors: {
+            turnstileToken:
+              turnstileResult.reason || "Please verify and try again.",
+          },
+        },
+        { status: turnstileResult.misconfigured ? 503 : 400 }
+      );
+    }
+
     const duplicateLimit = await checkRateLimit(
       `${normalised.phoneE164}:${normalised.programmeInterest}`,
       {
@@ -150,27 +171,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const turnstileResult = await verifyTurnstileToken(
-      parsed.data.turnstileToken,
-      clientIp
-    );
-
-    if (!turnstileResult.ok) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            turnstileResult.reason ||
-            "Security verification failed. Please retry.",
-          fieldErrors: {
-            turnstileToken:
-              turnstileResult.reason || "Please verify and try again.",
-          },
-        },
-        { status: turnstileResult.misconfigured ? 503 : 400 }
-      );
-    }
-
     const storageResult = await insertEnquiryRecord(normalised);
     if (!storageResult.ok || !storageResult.reference) {
       return NextResponse.json(
@@ -189,10 +189,18 @@ export async function POST(req: NextRequest) {
       normalised,
       storageResult.reference
     );
-    if (!emailOutcome.skipped && !emailOutcome.staffNotified) {
+    if (emailOutcome.skipped) {
+      console.warn(
+        "[enquiries] Lead persisted in Supabase; email notification skipped due to missing Resend env config",
+        { reference: storageResult.reference }
+      );
+    } else if (!emailOutcome.staffNotified) {
       console.warn(
         "[enquiries] Lead persisted but staff notification email failed",
-        { reference: storageResult.reference }
+        {
+          reference: storageResult.reference,
+          errorCode: emailOutcome.errorCode || "unknown",
+        }
       );
     }
 

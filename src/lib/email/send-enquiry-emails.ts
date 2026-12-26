@@ -21,11 +21,23 @@ export async function sendEnquiryNotifications(
   record: NormalisedEnquiryRecord,
   referenceCode: string
 ): Promise<EmailDispatchResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.ENQUIRY_FROM_EMAIL;
-  const notifyEmail = process.env.ENQUIRY_NOTIFY_EMAIL;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail = process.env.ENQUIRY_FROM_EMAIL?.trim();
+  const notifyEmail = process.env.ENQUIRY_NOTIFY_EMAIL?.trim();
+  const notifyRecipients = notifyEmail
+    ? notifyEmail
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
 
-  if (!apiKey || !fromEmail || !notifyEmail) {
+  if (!apiKey || !fromEmail || notifyRecipients.length === 0) {
+    console.warn("[email] Notification skipped due to missing config", {
+      referenceCode,
+      hasApiKey: Boolean(apiKey),
+      hasFromEmail: Boolean(fromEmail),
+      hasNotifyEmail: notifyRecipients.length > 0,
+    });
     return {
       staffNotified: false,
       parentAcknowledged: false,
@@ -36,6 +48,7 @@ export async function sendEnquiryNotifications(
   const resend = new Resend(apiKey);
   let staffNotified = false;
   let parentAcknowledged = false;
+  let errorCode: string | undefined;
 
   const safeParentName = escapeHtml(record.parentName);
   const safePhone = escapeHtml(record.phoneE164);
@@ -53,7 +66,10 @@ export async function sendEnquiryNotifications(
   try {
     const staffResult = await resend.emails.send({
       from: fromEmail,
-      to: notifyEmail,
+      to:
+        notifyRecipients.length === 1
+          ? notifyRecipients[0]
+          : notifyRecipients,
       subject: `[WonderSprout Enquiry ${referenceCode}] ${record.programmeInterest} (${record.childAgeBand})`,
       html: `
         <div style="font-family: sans-serif; color: #29232B; max-width: 600px; line-height: 1.5;">
@@ -75,14 +91,22 @@ export async function sendEnquiryNotifications(
 
     staffNotified = !staffResult.error;
     if (staffResult.error) {
+      errorCode = staffResult.error.name;
       console.error("[email] Staff notification failed", {
         referenceCode,
         errorName: staffResult.error.name,
+        errorMessage: staffResult.error.message,
+        statusCode:
+          "statusCode" in staffResult.error
+            ? staffResult.error.statusCode
+            : undefined,
       });
     }
-  } catch {
+  } catch (err) {
+    errorCode = "dispatch_exception";
     console.error("[email] Unexpected error dispatching staff notification", {
       referenceCode,
+      message: err instanceof Error ? err.message : "Unknown error",
     });
   }
 
@@ -105,13 +129,24 @@ export async function sendEnquiryNotifications(
         `,
       });
       parentAcknowledged = !parentResult.error;
-    } catch {
-      // Do not fail the lead flow if optional parent acknowledgement fails
+      if (parentResult.error) {
+        console.warn("[email] Optional parent acknowledgement skipped/failed", {
+          referenceCode,
+          errorName: parentResult.error.name,
+          errorMessage: parentResult.error.message,
+        });
+      }
+    } catch (err) {
+      console.warn("[email] Unexpected error on optional parent acknowledgement", {
+        referenceCode,
+        message: err instanceof Error ? err.message : "Unknown error",
+      });
     }
   }
 
   return {
     staffNotified,
     parentAcknowledged,
+    ...(errorCode ? { errorCode } : {}),
   };
 }

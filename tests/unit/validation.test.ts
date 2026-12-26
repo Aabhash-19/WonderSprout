@@ -1,4 +1,7 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { TurnstileField } from "@/components/forms/TurnstileField";
 import { sanitiseAnalyticsProps, trackEvent } from "@/lib/analytics/track";
 import {
   filterActiveEvents,
@@ -230,6 +233,62 @@ describe("Privacy, analytics & CMS mappers", () => {
     } finally {
       process.env.VERCEL_ENV = prevVercel;
       process.env.NEXT_PUBLIC_SITE_URL = prevUrl;
+    }
+  });
+
+  it("renders Turnstile immediately on remount across client navigation and handles retry on error", () => {
+    let capturedOpts: {
+      callback?: (token: string) => void;
+      "error-callback"?: (code?: string) => void;
+    } = {};
+
+    const renderMock = vi.fn((_el, opts) => {
+      capturedOpts = opts;
+      return "widget-1";
+    });
+    const resetMock = vi.fn();
+    const removeMock = vi.fn();
+
+    window.turnstile = {
+      render: renderMock,
+      reset: resetMock,
+      remove: removeMock,
+    };
+
+    try {
+      const onTokenChange = vi.fn();
+      const firstMount = render(
+        createElement(TurnstileField, {
+          siteKey: "0x4AAAAAAG5OHns2E49-8ueZ",
+          onTokenChange,
+          resetSignal: 0,
+        })
+      );
+      expect(renderMock).toHaveBeenCalledTimes(1);
+
+      // Simulate client-side navigation unmount then remount when window.turnstile is already loaded
+      firstMount.unmount();
+      expect(removeMock).toHaveBeenCalledWith("widget-1");
+
+      render(
+        createElement(TurnstileField, {
+          siteKey: "0x4AAAAAAG5OHns2E49-8ueZ",
+          onTokenChange,
+          resetSignal: 0,
+        })
+      );
+      expect(renderMock).toHaveBeenCalledTimes(2);
+
+      // Simulate error callback (e.g. 600010) and retry button click
+      act(() => {
+        capturedOpts["error-callback"]?.("600010");
+      });
+      const retryBtn = screen.getByRole("button", { name: /retry verification/i });
+      expect(retryBtn.tagName).toBe("BUTTON");
+      fireEvent.click(retryBtn);
+      expect(resetMock).toHaveBeenCalledWith("widget-1");
+    } finally {
+      delete window.turnstile;
     }
   });
 });

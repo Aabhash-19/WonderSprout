@@ -58,8 +58,11 @@ async function storeLocalDevEnquiry(
 export async function insertEnquiryRecord(
   record: NormalisedEnquiryRecord
 ): Promise<StoredEnquiryResult> {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const rawUrl = process.env.SUPABASE_URL?.trim();
+  const supabaseUrl = rawUrl
+    ? rawUrl.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "")
+    : undefined;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   const allowLocalFallback =
     !isDeployedProduction() && process.env.ENQUIRY_STORAGE_MODE === "local";
 
@@ -108,6 +111,8 @@ export async function insertEnquiryRecord(
     if (error) {
       console.error("[enquiries] Supabase insert failed", {
         code: error.code,
+        message: error.message,
+        details: error.details,
         referenceCode,
       });
       return {
@@ -117,7 +122,11 @@ export async function insertEnquiryRecord(
     }
 
     return { ok: true, reference: referenceCode };
-  } catch {
+  } catch (err) {
+    console.error("[enquiries] Unexpected Supabase client error", {
+      referenceCode,
+      message: err instanceof Error ? err.message : "Unknown error",
+    });
     return {
       ok: false,
       error: "Database service unavailable.",
